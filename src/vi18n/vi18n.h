@@ -208,5 +208,4 @@ signals:
 #endif // VI18N_H
 
 
-//https://api.github.com/repos/vostoksystem/vi18n/contents/src/vi18n/i18n
-
+//https://api.github.com/repos/kan-ibal/muuzik-mobile-jolla-app/vi18n/contents/src/vi18n/i18n
