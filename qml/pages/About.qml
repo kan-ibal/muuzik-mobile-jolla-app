@@ -94,7 +94,7 @@ Page {
             Label {
                 width:parent.width
                 wrapMode: Text.WordWrap
-                text: "Carmen, Christoph, Khan"
+                text: "Carmen, Christoph, Khan, eson57, fsilye"
                 color: Theme.highlightColor
                 textFormat: Text.StyledText
             }

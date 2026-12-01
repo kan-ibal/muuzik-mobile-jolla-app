@@ -1,7 +1,6 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import Sailfish.Media 1.0
-import Nemo.Policy 1.0
 
 import "pages"
 import "cover"
@@ -91,18 +90,6 @@ ApplicationWindow
         onPressed : {
             console.log("Key_MediaStop")
             playerService.stop()
-        }
-    }
-
-    Permissions {
-        enabled: app.applicationActive
-        autoRelease: true
-        applicationClass: "player"
-
-        Resource {
-            id: headsetAccessResource
-            type: Resource.HeadsetButtons
-            optional: true
         }
     }
 

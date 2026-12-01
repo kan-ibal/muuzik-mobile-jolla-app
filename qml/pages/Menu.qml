@@ -35,7 +35,7 @@ Page {
             icone:"image://theme/icon-m-folder"
             t:"topmenu.navigateur"
             d:"topmenu.navigateur.desc"
-            c:"Browser.qml"
+            c:"Directories.qml"
         }
         ListElement {
             icone:"image://theme/icon-m-menu"
@@ -48,7 +48,7 @@ Page {
             icone:"image://theme/icon-m-favorite"
             t:"topmenu.favoris"
             d:"topmenu.favoris.desc"
-            c:"Favourites.qml"
+            c:"Bookmarks.qml"
         }
 
         ListElement {
@@ -82,7 +82,7 @@ Page {
             icone:"image://muuzik/img/son"
             t:"topmenu.enlecture"
             d:"topmenu.enlecture.desc"
-            c:"Playlist.qml"
+            c:"NowPlaying.qml"
         }
     }
 

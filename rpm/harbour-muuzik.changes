@@ -1,3 +1,6 @@
+* Mon Nov 30 2026 kan-ibal <kan-ibal@users.noreply.github.com> 2.6.2
+- some translation and housekeeping
+
 * Sun Nov 29 2026 kan-ibal <kan-ibal@users.noreply.github.com> 2.6.1
 - sailjail implementation
 - support for streamArtist, streamTitle, audioCodec, and audioBitrate in webstream

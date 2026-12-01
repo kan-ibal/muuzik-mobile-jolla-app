@@ -11,13 +11,13 @@ Page {
 
     //-----------------------------------------
     function openUri(v) {
-        pageStack.push(Qt.resolvedUrl("Browser.qml"), {uri:v});
+        pageStack.push(Qt.resolvedUrl("Directories.qml"), {uri:v});
     }
 
     //-----------------------------------------
     function ouvrir(url) {
         playerService.replace([url]);
-        pageStack.push(Qt.resolvedUrl("Playlist.qml"));
+        pageStack.push(Qt.resolvedUrl("NowPlaying.qml"));
     }
 
     //-----------------------------------------
@@ -212,7 +212,7 @@ Page {
             MenuItem {
                 text:  vi18n.get("menu.enlecture")
                 onClicked: {
-                    pageStack.push(Qt.resolvedUrl("Playlist.qml"));
+                    pageStack.push(Qt.resolvedUrl("NowPlaying.qml"));
                 }
             }
 

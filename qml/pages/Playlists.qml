@@ -12,7 +12,7 @@ Page {
     function ouvrir(uuid) {
         var pls = PlaylistService.getPls(uuid);
         playerService.replace(pls.liste);
-        pageStack.push(Qt.resolvedUrl("Playlist.qml"));
+        pageStack.push(Qt.resolvedUrl("NowPlaying.qml"));
     }
 
     //----------------------------------
@@ -184,7 +184,7 @@ Page {
             MenuItem {
                 text:  vi18n.get("menu.enlecture")
                 onClicked: {
-                    pageStack.push(Qt.resolvedUrl("Playlist.qml"));
+                    pageStack.push(Qt.resolvedUrl("NowPlaying.qml"));
                 }
             }
         }

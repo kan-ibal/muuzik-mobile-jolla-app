@@ -16,14 +16,14 @@ Page {
     //-----------------------------------------
     function openUri(uri) {
         console.log("opening --> " + uri)
-        pageStack.push(Qt.resolvedUrl("Browser.qml"), { uri: uri })
+        pageStack.push(Qt.resolvedUrl("Directories.qml"), { uri: uri })
     }
 
     //-----------------------------------------
     function playUri(uri, shuffle) {
         shuffle = typeof shuffle !== "undefined" ? shuffle : true
         playerService.replace([uri], shuffle)
-        pageStack.push(Qt.resolvedUrl("Playlist.qml"))
+        pageStack.push(Qt.resolvedUrl("NowPlaying.qml"))
     }
 
     //-----------------------------------------
@@ -34,7 +34,7 @@ Page {
     //-----------------------------------------
     function appendAndPlay(uri) {
         playerService.add([uri], false)
-        pageStack.push(Qt.resolvedUrl("Playlist.qml"))
+        pageStack.push(Qt.resolvedUrl("NowPlaying.qml"))
     }
 
     Component {
@@ -202,7 +202,7 @@ Page {
             MenuItem {
                 text: vi18n.get("menu.enlecture")
                 onClicked: {
-                    pageStack.push(Qt.resolvedUrl("Playlist.qml"))
+                    pageStack.push(Qt.resolvedUrl("NowPlaying.qml"))
                 }
             }
         }

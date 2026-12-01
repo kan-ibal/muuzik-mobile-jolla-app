@@ -1,6 +1,6 @@
 # Muuzik! for Jolla / Sailfish OS
 
-Muuzik was a music player application for the mobile OS SailfishOs from Jolla.
+Muuzik is a music player application for the mobile OS SailfishOs from Jolla.
 
 Fully integrated with Sailfish UI, focusing on providing an user friendly interface, his main feature is to display song as directory instead off endless tags list and to merge content of both internal and sdcard into a simple list, making browsing for your music intuitive; what you added is what you see.
 

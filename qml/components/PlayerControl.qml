@@ -63,7 +63,7 @@ Rectangle {
             width: _vertical ? parent.width : (parent.width / 2) - Theme.paddingMedium
             height: jaugeC.height
 
-            TtileGauge {
+            TitleGauge {
                 id: jaugeC
 
                 anchors {

@@ -11,13 +11,13 @@ Page {
 
     //-----------------------------------------
     function openUri(v) {
-        pageStack.push(Qt.resolvedUrl("Browser.qml"), {uri:v})
+        pageStack.push(Qt.resolvedUrl("Directories.qml"), {uri:v})
     }
 
     //-----------------------------------------
     function ouvrir(v) {
         playerService.replace([v]);
-        pageStack.push(Qt.resolvedUrl("Playlist.qml"));
+        pageStack.push(Qt.resolvedUrl("NowPlaying.qml"));
     }
 
     //-----------------------------------------
@@ -194,7 +194,7 @@ Page {
                 text:  vi18n.get("menu.enlecture")
                 visible: page.orientation === Orientation.Portrait || page.orientation === Orientation.PortraitInverted
                 onClicked: {
-                    pageStack.push(Qt.resolvedUrl("Playlist.qml"));
+                    pageStack.push(Qt.resolvedUrl("NowPlaying.qml"));
                 }
             }
             MenuItem {
