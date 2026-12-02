@@ -5,13 +5,16 @@
 
 Name:       harbour-muuzik
 
+# >> macros
+# << macros
+
 %{!?qtc_qmake:%define qtc_qmake %qmake}
 %{!?qtc_qmake5:%define qtc_qmake5 %qmake5}
 %{!?qtc_make:%define qtc_make make}
 %{?qtc_builddir:%define _builddir %qtc_builddir}
 Summary:    Muuzik! player
 Version:    2.6.2
-Release:    0
+Release:    0.sfos5.1
 Group:      Qt/Qt
 License:    MPLv2
 URL:        https://github.com/kan-ibal/muuzik-mobile-jolla-app
