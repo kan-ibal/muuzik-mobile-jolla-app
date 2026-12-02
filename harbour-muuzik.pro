@@ -12,12 +12,12 @@
 # The name of your application
 TARGET = harbour-muuzik
 
-CONFIG += sailfishapp taglib
-PKGCONFIG += nemonotifications-qt5 taglib ogg qt5embedwidget
+CONFIG += sailfishapp
+PKGCONFIG += nemonotifications-qt5 ogg qt5embedwidget
 QT += multimedia dbus sql
 # webview
-#LIBS += -ltag -lnemonotifications-qt5 -lopus -lFLAC++ -logg
-LIBS += -ltag -lnemonotifications-qt5 -logg
+#LIBS += -lnemonotifications-qt5 -lopus -lFLAC++ -logg
+LIBS += -lnemonotifications-qt5 -logg
 
 QMAKE_CFLAGS = -Wno-unused-parameter
 QMAKE_CXXFLAGS_WARN_ON += -Wno-unused-parameter
@@ -26,6 +26,7 @@ DEFINES += APP_VERSION=\"\\\"$${VERSION}\\\"\"
 DEFINES += APP_COPYRIGHT=\"\\\"$${COPYRIGHT}\\\"\"
 DEFINES += APP_NAME=\"\\\"$${TARGET}\\\"\"
 
+include(3rdparty/taglib.pri)
 include(src/vi18n/vi18n.pri)
 include(src/sdcardlocator/sdcardlocator.pri)
 include(src/iconprovider/iconprovider.pri)
@@ -128,7 +129,7 @@ OTHER_FILES += qml/harbour-muuzik.qml \
 
 RESOURCES += harbour-muuzik.qrc
 
-SAILFISHAPP_ICONS = 86x86 108x108 128x128 256x256
+SAILFISHAPP_ICONS = 86x86 108x108 128x128 172x172 256x256
 
 tag.files = lib
 tag.path = /usr/share/$${TARGET}

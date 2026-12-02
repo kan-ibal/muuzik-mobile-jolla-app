@@ -15,10 +15,6 @@ Description: |
   Yet another music player, this one works on files hierarchy instead of relying a database.|
   Playlist, bookmark, biography, lyrics and art feeching
 
-Macros:
-    - '_binary_payload;w9.gzdio'
-    - '_source_payload;w9.gzdio'
-
 Configure: none
 # The qtc5 builder inserts macros to allow QtCreator to have fine
 # control over qmake/make execution
@@ -32,7 +28,6 @@ PkgConfigBR:
   - Qt5Qml
   - Qt5Quick
   - nemonotifications-qt5
-  - taglib
   - ogg
   - qt5embedwidget
 
