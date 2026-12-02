@@ -14,13 +14,12 @@ Name:       harbour-muuzik
 %{?qtc_builddir:%define _builddir %qtc_builddir}
 Summary:    Muuzik! player
 Version:    2.6.2
-Release:    0.sfos5.1
+Release:    0
 Group:      Qt/Qt
 License:    MPLv2
 URL:        https://github.com/kan-ibal/muuzik-mobile-jolla-app
 Source0:    %{name}-%{version}.tar.bz2
 Source100:  harbour-muuzik.yaml
-Requires:   sailfish-version >= 5.1
 Requires:   sailfishsilica-qt5 >= 0.10.9
 BuildRequires:  pkgconfig(sailfishapp) >= 1.0.2
 BuildRequires:  pkgconfig(Qt5Core)
