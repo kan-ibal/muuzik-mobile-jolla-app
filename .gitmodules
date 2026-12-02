@@ -1,3 +1,6 @@
 [submodule "3rdparty/taglib"]
 	path = 3rdparty/taglib
 	url = https://github.com/taglib/taglib.git
+[submodule "3rdparty/3rdparty/taglib"]
+	path = 3rdparty/3rdparty/taglib
+	url = https://github.com/taglib/taglib.git
