@@ -52,6 +52,7 @@
 #include "service/infos.h"
 #include "service/parole.h"
 #include "service/lastfm.h"
+#include "service/deezer.h"
 #include "service/artwork.h"
 #include "service/indexeur.h"
 #include "service/recherche.h"
@@ -124,6 +125,7 @@ int main(int argc, char *argv[])
     playerService::init(view->rootContext());
     nightModeService::init(view->rootContext());
     lastfmService::init(view->rootContext());
+    DeezerService::init(view->rootContext());
 
     //VI18N.setLanguage("de");
 

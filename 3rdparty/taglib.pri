@@ -33,6 +33,7 @@ INCLUDEPATH += \
     $$TAGLIB_SRC/ogg/opus \
     $$TAGLIB_SRC/flac \
     $$TAGLIB_SRC/ape \
+    $$TAGLIB_SRC/mp4 \
     $$TAGLIB_SRC/mpc \
     $$TAGLIB_SRC/wavpack \
     $$TAGLIB_SRC/trueaudio \

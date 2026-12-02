@@ -269,7 +269,23 @@ Page {
             }
 
             SectionHeader { text:  vi18n.get("options.bio") }
+            ComboBox {
+                width: parent.width
+                label: vi18n.get("options.bio.api")
+                currentIndex: ConfigService.bioApi
+                menu: ContextMenu {
+                    MenuItem { text: vi18n.get("options.bio.api.deezer") }
+                    MenuItem { text: vi18n.get("options.bio.api.lastfm") }
+                }
+                onCurrentIndexChanged: {
+                    if (ConfigService.bioApi === currentIndex) {
+                        return;
+                    }
+                    ConfigService.bioApi = currentIndex;
+                }
+            }
             TextSwitch {
+                visible: ConfigService.bioApi === 1
                 width: parent.width
                 text:  vi18n.get("options.bio.lastfm")
                 description: vi18n.get("options.bio.lastfm.desc")

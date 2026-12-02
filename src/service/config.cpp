@@ -42,6 +42,10 @@ configService::configService(QObject *parent)
     marge=settings.value(MARGE, MARGE_DEF).toBool();
     wifi=settings.value(C_WIFI, C_WIFI_DEF).toBool();
     lastfm =settings.value(LASTFM_OK,false).toBool();
+    bioApi = settings.value(BIO_API, BIO_API_DEF).toUInt();
+    if (bioApi > BIO_API_LASTFM) {
+        bioApi = BIO_API_DEF;
+    }
     paroledirect =settings.value(PAROLE_DIRECT,PAROLE_DIRECT_DEF).toBool();
     paroleexterne =settings.value(PAROLE_EXTERNE,PAROLE_EXTERNE_DEF).toBool();
     nomsdcard =settings.value(NOMSDCARD,NOMSDCARD_DEF).toString();
@@ -244,6 +248,18 @@ void configService::setLastfm(bool v) {
     settings.sync();
     setModif();
     emit lastfmChanged();
+}
+
+void configService::setBioApi(quint16 v) {
+    const quint16 normalized = (v == BIO_API_LASTFM) ? BIO_API_LASTFM : BIO_API_DEEZER;
+    if (bioApi == normalized) {
+        return;
+    }
+    bioApi = normalized;
+    settings.setValue(BIO_API, bioApi);
+    settings.sync();
+    setModif();
+    emit bioApiChanged();
 }
 
 /**
@@ -460,6 +476,7 @@ void configService::parDefaut() {
     settings.setValue(C_RECENT_MAX_NB,C_RECENT_MAX_NB_DEF);
     settings.setValue(PLAYLIST_LOCATION, PLAYLIST_LOCATION_DEF);
     settings.setValue(PLAYLIST_FORMAT, PLAYLIST_FORMAT_DEF);
+    settings.setValue(BIO_API, BIO_API_DEF);
 
     settings.sync();
 
@@ -474,6 +491,7 @@ void configService::parDefaut() {
     emit wifiChanged();
     emit pochetteChanged();
     emit lastfmChanged();
+    emit bioApiChanged();
     emit paroleChanged();
     emit paroleExterneChanged();
     emit pochetteWifiChanged();
@@ -548,6 +566,7 @@ void configService::initialisation() {
     playlistLocation = PLAYLIST_LOCATION_DEF;
     playlistFormat = PLAYLIST_FORMAT_DEF;
     lastfm=false;
+    bioApi = BIO_API_DEF;
 }
 
 /**

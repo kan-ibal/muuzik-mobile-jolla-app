@@ -48,6 +48,10 @@ using namespace std;
 #define MARGE_DEF true
 
 #define LASTFM_OK "infos/lastfm"
+#define BIO_API "infos/bioapi"
+#define BIO_API_DEEZER 0
+#define BIO_API_LASTFM 1
+#define BIO_API_DEF BIO_API_DEEZER
 
 #define PAROLE_DIRECT "parole/direct"
 #define PAROLE_DIRECT_DEF true
@@ -113,6 +117,7 @@ class configService : public QObject {
     Q_PROPERTY(bool marge READ getMarge WRITE setMarge NOTIFY margeChanged )
     Q_PROPERTY(bool wifi READ getWifi WRITE setWifi NOTIFY wifiChanged )
     Q_PROPERTY(bool lastfm READ getLastfm WRITE setLastfm NOTIFY lastfmChanged  )
+    Q_PROPERTY(quint16 bioApi READ getBioApi WRITE setBioApi NOTIFY bioApiChanged )
     Q_PROPERTY(bool paroledirect READ getParoleDirect WRITE setParoleDirect NOTIFY paroleChanged )
     Q_PROPERTY(bool paroleexterne READ getParoleExterne() WRITE setParoleExterne NOTIFY paroleExterneChanged )
     Q_PROPERTY(QString nomsdcard READ getNomsdcard NOTIFY nomsdcardChanged )
@@ -205,6 +210,10 @@ public:
     bool getLastfm() const {return lastfm; }
     Q_INVOKABLE void setLastfm(bool v=true);
 
+    // biography api (0: Deezer, 1: Last.fm)
+    quint16 getBioApi() const { return bioApi; }
+    void setBioApi(quint16 v);
+
     // si telecharge directemet les paroles
     bool getParoleDirect() const {return paroledirect; }
     void setParoleDirect(bool v);
@@ -294,6 +303,7 @@ private :
 
     bool marge; // vrai si ajoute des marge dans les listes
     bool lastfm; // si last.fm autorisé
+    quint16 bioApi; // 0: Deezer, 1: Last.fm
     bool paroledirect; // vrai si telecharge directement les paroles
     bool paroleexterne; // vrai si prefere charger dans un navigateur externe
     bool pasdecache; // si autorise le cache
@@ -359,6 +369,7 @@ signals:
     void dumpLengthChanged();
     void wifiChanged();
     void lastfmChanged();
+    void bioApiChanged();
     void paroleChanged();
     void paroleExterneChanged();
 
