@@ -6,7 +6,7 @@ Page {
     id: page
     property bool lastfmok: ConfigService.lastfm
     property int bioApi: ConfigService.bioApi
-    property string bioSource: bioApi === 0 ? "deezer" : "lastfm"
+    property string bioSource: bioApi === 0 ? "deezer" : (bioApi === 2 ? "theaudiodb" : "lastfm")
     property bool areseau: networkwatcher.wifi || (ConfigService.wifi === false && networkwatcher.wcdma)
     property bool done: false
     property string artiste: ""
@@ -16,7 +16,7 @@ Page {
     function resetDisplay() {
         done = false;
         mbid = "";
-        bioSource = bioApi === 0 ? "deezer" : "lastfm";
+        bioSource = bioApi === 0 ? "deezer" : (bioApi === 2 ? "theaudiodb" : "lastfm");
         titre.title = "";
         contenu.text = "";
         tags.text = "";
@@ -43,7 +43,9 @@ Page {
 
         var tmp = (bioApi === 0)
                 ? DeezerService.biographie(artiste)
-                : LastfmService.biographie(artiste);
+                : (bioApi === 2
+                   ? TheAudioDbService.biographie(artiste)
+                   : LastfmService.biographie(artiste));
 
         if (tmp.length > 0) {
             remplirBio(JSON.parse(tmp));
@@ -65,7 +67,11 @@ Page {
             return;
         }
 
-        bioSource = (d.source === "deezer") ? "deezer" : (bioApi === 0 ? "deezer" : "lastfm");
+        if (d.source === "deezer" || d.source === "theaudiodb" || d.source === "lastfm") {
+            bioSource = d.source;
+        } else {
+            bioSource = (bioApi === 0) ? "deezer" : ((bioApi === 2) ? "theaudiodb" : "lastfm");
+        }
         mbid = d.artist.mbid ? d.artist.mbid : "";
         titre.title = d.artist.name ? d.artist.name : artiste;
         contenu.text = (d.artist.bio && d.artist.bio.content) ? d.artist.bio.content : "";
@@ -149,9 +155,24 @@ Page {
                 onClicked: { pageStack.push(Qt.resolvedUrl("Configuration.qml")); }
             }
             MenuItem {
-                text: bioApi === 0 ? vi18n.get("bio.switch.lastfm") : vi18n.get("bio.switch.deezer")
+                visible: bioApi !== 0
+                text: vi18n.get("bio.switch.deezer")
                 onClicked: {
-                    ConfigService.bioApi = (bioApi === 0) ? 1 : 0;
+                    ConfigService.bioApi = 0;
+                }
+            }
+            MenuItem {
+                visible: bioApi !== 1
+                text: vi18n.get("bio.switch.lastfm")
+                onClicked: {
+                    ConfigService.bioApi = 1;
+                }
+            }
+            MenuItem {
+                visible: bioApi !== 2
+                text: vi18n.get("bio.switch.theaudiodb")
+                onClicked: {
+                    ConfigService.bioApi = 2;
                 }
             }
             MenuItem {
@@ -160,6 +181,8 @@ Page {
                 onClicked: {
                     if (bioApi === 0) {
                         DeezerService.effacerBio(artiste);
+                    } else if (bioApi === 2) {
+                        TheAudioDbService.effacerBio(artiste);
                     } else {
                         LastfmService.effacerBio(artiste);
                         if (mbid.length > 0) {
@@ -350,7 +373,7 @@ Page {
                 }
             }
 
-            // external link (Deezer / Last.fm)
+            // external link (Deezer / Last.fm / TheAudioDB)
             BackgroundItem {
                 id: artistelast
                 property string adresse
@@ -365,7 +388,9 @@ Page {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
-                    text: bioSource === "deezer" ? vi18n.get("bio.deezer.url") : vi18n.get("bio.lastfm.url")
+                    text: bioSource === "deezer"
+                          ? vi18n.get("bio.deezer.url")
+                          : (bioSource === "theaudiodb" ? vi18n.get("bio.theaudiodb.url") : vi18n.get("bio.lastfm.url"))
                     font.underline: true
                     font.bold: true
                 }
@@ -401,13 +426,13 @@ Page {
     }
 
     Wait {
-        enabled: (DeezerService.enCours || LastfmService.enCours || status === PageStatus.Activating)
+        enabled: (DeezerService.enCours || TheAudioDbService.enCours || LastfmService.enCours || status === PageStatus.Activating)
                  && (done === false)
                  && !(bioApi === 1 && lastfmok === false)
     }
 
     onStatusChanged: {
-        if (status === PageStatus.Active && done === false && (bioApi === 0 || lastfmok === true)) {
+        if (status === PageStatus.Active && done === false && (bioApi !== 1 || lastfmok === true)) {
             recherche();
         }
     }
@@ -426,6 +451,24 @@ Page {
         target: DeezerService
         onTrouveBio: {
             if (bioApi !== 0 || status !== PageStatus.Active || done === true) {
+                return;
+            }
+
+            if (donnee !== undefined && donnee.length > 0) {
+                remplirBio(JSON.parse(donnee));
+            }
+            done = true;
+
+            if (contenu.text.length === 0) {
+                vph.enabled = true;
+            }
+        }
+    }
+
+    Connections {
+        target: TheAudioDbService
+        onTrouveBio: {
+            if (bioApi !== 2 || status !== PageStatus.Active || done === true) {
                 return;
             }
 

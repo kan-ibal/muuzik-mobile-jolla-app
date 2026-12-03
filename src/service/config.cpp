@@ -43,7 +43,7 @@ configService::configService(QObject *parent)
     wifi=settings.value(C_WIFI, C_WIFI_DEF).toBool();
     lastfm =settings.value(LASTFM_OK,false).toBool();
     bioApi = settings.value(BIO_API, BIO_API_DEF).toUInt();
-    if (bioApi > BIO_API_LASTFM) {
+    if (bioApi > BIO_API_THEAUDIODB) {
         bioApi = BIO_API_DEF;
     }
     paroledirect =settings.value(PAROLE_DIRECT,PAROLE_DIRECT_DEF).toBool();
@@ -251,7 +251,7 @@ void configService::setLastfm(bool v) {
 }
 
 void configService::setBioApi(quint16 v) {
-    const quint16 normalized = (v == BIO_API_LASTFM) ? BIO_API_LASTFM : BIO_API_DEEZER;
+    const quint16 normalized = (v <= BIO_API_THEAUDIODB) ? v : BIO_API_DEF;
     if (bioApi == normalized) {
         return;
     }

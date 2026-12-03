@@ -144,6 +144,11 @@ Page {
                         playlistFormatBox.currentIndex = ConfigService.playlistFormat;
                     }
                 }
+                onBioApiChanged: {
+                    if (bioApiBox.currentIndex !== ConfigService.bioApi) {
+                        bioApiBox.currentIndex = ConfigService.bioApi;
+                    }
+                }
             }
 
             SectionHeader { text: vi18n.get("options.navigation") }
@@ -270,12 +275,14 @@ Page {
 
             SectionHeader { text:  vi18n.get("options.bio") }
             ComboBox {
+                id: bioApiBox
                 width: parent.width
                 label: vi18n.get("options.bio.api")
                 currentIndex: ConfigService.bioApi
                 menu: ContextMenu {
                     MenuItem { text: vi18n.get("options.bio.api.deezer") }
                     MenuItem { text: vi18n.get("options.bio.api.lastfm") }
+                    MenuItem { text: vi18n.get("options.bio.api.theaudiodb") }
                 }
                 onCurrentIndexChanged: {
                     if (ConfigService.bioApi === currentIndex) {

@@ -49,6 +49,7 @@ SOURCES += \
     src/service/parole.cpp \
     src/service/lastfm.cpp \
     src/service/deezer.cpp \
+    src/service/theaudiodb.cpp \
     src/bean/resultitem.cpp \
     src/service/mpris/mpris.cpp \
     src/service/mpris/mprisplayer.cpp \
@@ -89,6 +90,7 @@ HEADERS += \
     src/service/parole.h \
     src/service/lastfm.h \
     src/service/deezer.h \
+    src/service/theaudiodb.h \
     src/bean/resultitem.h \
     src/service/mpris/mpris.h \
     src/service/mpris/mprisplayer.h \

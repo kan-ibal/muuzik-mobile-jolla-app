@@ -51,6 +51,7 @@ using namespace std;
 #define BIO_API "infos/bioapi"
 #define BIO_API_DEEZER 0
 #define BIO_API_LASTFM 1
+#define BIO_API_THEAUDIODB 2
 #define BIO_API_DEF BIO_API_DEEZER
 
 #define PAROLE_DIRECT "parole/direct"
@@ -210,7 +211,7 @@ public:
     bool getLastfm() const {return lastfm; }
     Q_INVOKABLE void setLastfm(bool v=true);
 
-    // biography api (0: Deezer, 1: Last.fm)
+    // biography api (0: Deezer, 1: Last.fm, 2: TheAudioDB)
     quint16 getBioApi() const { return bioApi; }
     void setBioApi(quint16 v);
 
@@ -303,7 +304,7 @@ private :
 
     bool marge; // vrai si ajoute des marge dans les listes
     bool lastfm; // si last.fm autorisé
-    quint16 bioApi; // 0: Deezer, 1: Last.fm
+    quint16 bioApi; // 0: Deezer, 1: Last.fm, 2: TheAudioDB
     bool paroledirect; // vrai si telecharge directement les paroles
     bool paroleexterne; // vrai si prefere charger dans un navigateur externe
     bool pasdecache; // si autorise le cache
