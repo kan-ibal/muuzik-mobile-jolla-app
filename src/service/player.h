@@ -10,6 +10,7 @@
 #include <QtDBus>
 #include <QDebug>
 #include <QElapsedTimer>
+#include <QTimer>
 
 #include "../bean/MetaData.h"
 #include "mpris/mpris.h"
@@ -277,6 +278,10 @@ private:
     bool sessionRestaurePlaylist;
 
     bool raf;
+    bool pendingAutoPlay;
+    int pendingAutoPlayRetries;
+    int pendingAutoPlayStableChecks;
+    QTimer *pendingAutoPlayTimer;
     qint64 pendingRestorePositionMs;
     QElapsedTimer lastSaveTimer;
     QList<int> playHistory;
@@ -295,6 +300,8 @@ private:
     void applyPendingRestorePosition();
     void updateStreamMetaData(bool clearFirst = false);
     void resetStreamMetaData();
+    void startPendingAutoPlay();
+    void cancelPendingAutoPlay();
 
     /**
      * @brief parcours la liste et retourne l'index du titre qui a l'uuid ; -1 si trouve pas
@@ -355,7 +362,8 @@ private slots :
     void changementMediaStatus(QMediaPlayer::MediaStatus status);
     void changementSeekable(bool seekable);
     void changementMetaData();
-
+    void resumePendingAutoPlay();
+    void checkPendingAutoPlay();
 
     void appelRecu(const QDBusMessage &a);
 

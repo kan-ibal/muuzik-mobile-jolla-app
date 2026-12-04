@@ -131,7 +131,7 @@ void configService::setAutoStart(const bool v) {
     settings.setValue(AUTOSTART, v);
     settings.sync();
     setModif();
-    emit showEmptyDirChanged();
+    emit autoStartChanged();
 }
 
 /**

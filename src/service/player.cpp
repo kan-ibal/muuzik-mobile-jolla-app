@@ -146,6 +146,10 @@ playerService::playerService(QObject *parent)
     , sessionRestaure(false)
     , sessionRestaurePlaylist(false)
     , raf(false)
+    , pendingAutoPlay(false)
+    , pendingAutoPlayRetries(0)
+    , pendingAutoPlayStableChecks(0)
+    , pendingAutoPlayTimer(0)
     , pendingRestorePositionMs(-1)
     , lastCurrentIndex(-1)
     , navigatingHistory(false)
@@ -153,6 +157,10 @@ playerService::playerService(QObject *parent)
                + "/" + QCoreApplication::applicationName() + ".conf",
                QSettings::NativeFormat)
     , currentAudioBitrate(0) {
+
+    pendingAutoPlayTimer = new QTimer(this);
+    pendingAutoPlayTimer->setSingleShot(true);
+    connect(pendingAutoPlayTimer, SIGNAL(timeout()), this, SLOT(checkPendingAutoPlay()));
 
     // le "chargeur" de titre
     connect(this,
@@ -222,6 +230,7 @@ playerService::playerService(QObject *parent)
  * @brief playerService::arreter
  */
 void playerService::arreter() {
+    cancelPendingAutoPlay();
     if(!media && !playlist) {
         return;
     }
@@ -316,6 +325,7 @@ void playerService::replace(const QList<QString> &vurl, bool recursif) {
     }
 
     raf=true;
+    cancelPendingAutoPlay();
     pendingRestorePositionMs = -1;
     emit enCoursChanged();
 
@@ -332,7 +342,7 @@ void playerService::replace(const QList<QString> &vurl, bool recursif) {
     emit titleChanged(NULL);
     emit statusChanged(false);
 
-    bool autoplay = configService::getInstance().getAutoStart() && (!media || media->state() != QMediaPlayer::PlayingState) ;
+    bool autoplay = configService::getInstance().getAutoStart();
 
     // lancement du scan
     QFuture<void> f = QtConcurrent::run(doChargement,vurl,recursif,0,autoplay);
@@ -467,6 +477,7 @@ void playerService::finChargementImp(QList<MetaData *>*ll, const qint64 position
 
     if(validTracks.isEmpty()) {
         sessionRestaurePlaylist=false;
+        cancelPendingAutoPlay();
         pendingRestorePositionMs = -1;
         emit listChanged();
         emit titleChanged(NULL);
@@ -522,8 +533,8 @@ void playerService::finChargementImp(QList<MetaData *>*ll, const qint64 position
         persistSession();
     }
 
-    if(autoplay) {
-        play();
+    if (autoplay && media && playlist && playlist->mediaCount() > 0) {
+        startPendingAutoPlay();
     }
 
     delete ll;
@@ -537,6 +548,7 @@ void playerService::restoreSession() {
         return;
     }
     sessionRestaure=true;
+    cancelPendingAutoPlay();
 
 
     QList<QString> vurl = settings.value(LECTURE_LISTE).value<QList<QString> >();
@@ -759,6 +771,7 @@ MetaData *playerService::getTitle() const {
  * @return
  */
 void playerService::effacer() {
+    cancelPendingAutoPlay();
     if(media && media->state() != QMediaPlayer::StoppedState) {
         stop();
     }
@@ -794,6 +807,7 @@ void playerService::play(qint64 index) {
     }
 
     if( index >=0) {
+        cancelPendingAutoPlay();
         pendingRestorePositionMs = -1;
         playlist->setCurrentIndex(index);
         media->play();
@@ -801,10 +815,12 @@ void playerService::play(qint64 index) {
     }
 
     if( media->state() == QMediaPlayer::PlayingState) {
+        cancelPendingAutoPlay();
         media->pause();
         return;
     }
 
+    cancelPendingAutoPlay();
     if (playlist->currentIndex() < 0) {
         playlist->setCurrentIndex(0);
     }
@@ -816,6 +832,7 @@ void playerService::play(qint64 index) {
  * @brief mettre en pause la lecture si en cours
  */
 void playerService::pause() {
+    cancelPendingAutoPlay();
     if (!media || media->state() != QMediaPlayer::PlayingState) {
         return;
     }
@@ -826,6 +843,7 @@ void playerService::pause() {
  * @brief stopper la lecture
  */
 void playerService::stop() {
+    cancelPendingAutoPlay();
     if (media) {
         media->stop();
     }
@@ -841,6 +859,7 @@ void playerService::next() {
     if(!playlist || playlist->nextIndex() == -1) {
         return;
     }
+    cancelPendingAutoPlay();
     pendingRestorePositionMs = -1;
     playlist->next();
     if (media) {
@@ -856,6 +875,7 @@ void playerService::previous() {
         return;
     }
 
+    cancelPendingAutoPlay();
     pendingRestorePositionMs = -1;
 
     if (playlist->playbackMode() == QMediaPlaylist::Random) {
@@ -972,6 +992,32 @@ void playerService::switchLoop(){
     emit modeChanged();
 }
 
+void playerService::startPendingAutoPlay() {
+    if (!media || !playlist || playlist->mediaCount() <= 0) {
+        cancelPendingAutoPlay();
+        return;
+    }
+    pendingAutoPlay = true;
+    pendingAutoPlayRetries = 0;
+    pendingAutoPlayStableChecks = 0;
+    if (playlist->currentIndex() < 0) {
+        playlist->setCurrentIndex(0);
+    }
+    media->play();
+    if (pendingAutoPlayTimer) {
+        pendingAutoPlayTimer->start(120);
+    }
+}
+
+void playerService::cancelPendingAutoPlay() {
+    pendingAutoPlay = false;
+    pendingAutoPlayRetries = 0;
+    pendingAutoPlayStableChecks = 0;
+    if (pendingAutoPlayTimer && pendingAutoPlayTimer->isActive()) {
+        pendingAutoPlayTimer->stop();
+    }
+}
+
 /**
  * @brief playerService::changementEtat
  * @param state
@@ -982,6 +1028,23 @@ void playerService::changementEtat(QMediaPlayer::State state) {
     if (state == QMediaPlayer::PlayingState) {
         updateStreamMetaData(false);
     } else if (state == QMediaPlayer::PausedState || state == QMediaPlayer::StoppedState) {
+        if (pendingAutoPlay && media && playlist && playlist->mediaCount() > 0) {
+            const QMediaPlayer::MediaStatus mStatus = media->mediaStatus();
+            if (mStatus == QMediaPlayer::InvalidMedia) {
+                cancelPendingAutoPlay();
+            } else {
+                pendingAutoPlayStableChecks = 0;
+                if (pendingAutoPlayTimer && !pendingAutoPlayTimer->isActive()) {
+                    pendingAutoPlayTimer->start(100);
+                }
+                if (state == QMediaPlayer::StoppedState &&
+                        mStatus != QMediaPlayer::LoadingMedia &&
+                        pendingAutoPlayRetries < 25) {
+                    pendingAutoPlayRetries++;
+                    QMetaObject::invokeMethod(this, "resumePendingAutoPlay", Qt::QueuedConnection);
+                }
+            }
+        }
         persistSession();
     }
 }
@@ -993,6 +1056,9 @@ void playerService::changementEtat(QMediaPlayer::State state) {
 void playerService::changementPosition(qint64 positionMs) {
     if (pendingRestorePositionMs > 0) {
         return;
+    }
+    if (pendingAutoPlay && positionMs > 0 && media && media->state() == QMediaPlayer::PlayingState) {
+        cancelPendingAutoPlay();
     }
     emit dureeChanged(positionMs / 1000);
     if (!lastSaveTimer.isValid() || lastSaveTimer.elapsed() >= 5000) {
@@ -1013,19 +1079,117 @@ void playerService::changementDureeMedia(qint64 duration) {
 }
 
 void playerService::changementMediaStatus(QMediaPlayer::MediaStatus status) {
-    if (status == QMediaPlayer::InvalidMedia || status == QMediaPlayer::EndOfMedia) {
+    if (status == QMediaPlayer::InvalidMedia) {
+        cancelPendingAutoPlay();
         pendingRestorePositionMs = -1;
-        if (status == QMediaPlayer::InvalidMedia) {
-            resetStreamMetaData();
+        resetStreamMetaData();
+        return;
+    }
+    if (status == QMediaPlayer::EndOfMedia) {
+        if (!pendingAutoPlay) {
+            pendingRestorePositionMs = -1;
         }
         return;
     }
     if (status == QMediaPlayer::LoadedMedia ||
-            status == QMediaPlayer::BufferedMedia ||
-            status == QMediaPlayer::BufferingMedia) {
+            status == QMediaPlayer::BufferingMedia ||
+            status == QMediaPlayer::BufferedMedia) {
         updateStreamMetaData(false);
     }
+    if (status == QMediaPlayer::LoadedMedia ||
+            status == QMediaPlayer::BufferedMedia ||
+            status == QMediaPlayer::StalledMedia) {
+        if (pendingAutoPlay && media && playlist && playlist->mediaCount() > 0 &&
+                media->state() != QMediaPlayer::PlayingState) {
+            if (playlist->currentIndex() < 0) {
+                playlist->setCurrentIndex(0);
+            }
+            media->play();
+            if (pendingAutoPlayTimer && !pendingAutoPlayTimer->isActive()) {
+                pendingAutoPlayTimer->start(120);
+            }
+        }
+    }
     applyPendingRestorePosition();
+}
+
+void playerService::resumePendingAutoPlay() {
+    if (!pendingAutoPlay || !media || !playlist || playlist->mediaCount() <= 0) {
+        cancelPendingAutoPlay();
+        return;
+    }
+    if (media->state() == QMediaPlayer::PlayingState) {
+        return;
+    }
+    const QMediaPlayer::MediaStatus mStatus = media->mediaStatus();
+    if (mStatus == QMediaPlayer::InvalidMedia) {
+        cancelPendingAutoPlay();
+        return;
+    }
+    if (mStatus == QMediaPlayer::LoadingMedia) {
+        return;
+    }
+    if (playlist->currentIndex() < 0) {
+        playlist->setCurrentIndex(0);
+    }
+    media->play();
+}
+
+void playerService::checkPendingAutoPlay() {
+    if (!pendingAutoPlay || !media || !playlist || playlist->mediaCount() <= 0) {
+        cancelPendingAutoPlay();
+        return;
+    }
+    const QMediaPlayer::MediaStatus mStatus = media->mediaStatus();
+    if (mStatus == QMediaPlayer::InvalidMedia) {
+        cancelPendingAutoPlay();
+        return;
+    }
+    if (media->state() == QMediaPlayer::PlayingState) {
+        if (media->position() > 0) {
+            cancelPendingAutoPlay();
+            return;
+        }
+        if (mStatus == QMediaPlayer::LoadedMedia ||
+                mStatus == QMediaPlayer::BufferingMedia ||
+                mStatus == QMediaPlayer::BufferedMedia) {
+            pendingAutoPlayStableChecks++;
+            if (pendingAutoPlayStableChecks == 3 && !isCurrentStream()) {
+                media->pause();
+                media->play();
+            } else if (pendingAutoPlayStableChecks >= 8) {
+                cancelPendingAutoPlay();
+                return;
+            }
+        } else {
+            pendingAutoPlayStableChecks = 0;
+        }
+        if (pendingAutoPlayRetries < 25) {
+            pendingAutoPlayRetries++;
+            if (pendingAutoPlayTimer) {
+                pendingAutoPlayTimer->start(120);
+            }
+        } else {
+            cancelPendingAutoPlay();
+        }
+        return;
+    }
+
+    pendingAutoPlayStableChecks = 0;
+    if (pendingAutoPlayRetries >= 25) {
+        cancelPendingAutoPlay();
+        return;
+    }
+    pendingAutoPlayRetries++;
+    if (playlist->currentIndex() < 0) {
+        playlist->setCurrentIndex(0);
+    }
+    if (mStatus != QMediaPlayer::LoadingMedia || pendingAutoPlayRetries >= 3) {
+        media->play();
+    }
+    if (pendingAutoPlayTimer) {
+        pendingAutoPlayTimer->start(120);
+    }
 }
 
 void playerService::changementSeekable(bool seekable) {
