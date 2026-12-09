@@ -2,6 +2,7 @@ import QtQuick 2.2
 import Sailfish.Silica 1.0
 import "../js/app.js" as App
 import "../components"
+import pl.kanibal.virtualfiles 1.0
 
 Page {
     id:page
@@ -76,9 +77,13 @@ Page {
             onClicked: {
                 switch(type) {
                 case 0 :
-                    playerService.add(listUrl);
+                    if (listUrl.length > 0) {
+                        playerService.add(listUrl);
+                    }
                     if (!pageStack.busy) {
                         pageStack.navigateBack();
+                    } else {
+                        page.closeOnReturn = true;
                     }
                     break;
 
@@ -96,15 +101,21 @@ Page {
                             return;
                         }
 
-                        PlaylistService.addAsync(uuid,listUrl);
+                        if (listUrl.length > 0) {
+                            PlaylistService.addAsync(uuid,listUrl);
+                        }
                         page.closeOnReturn = true;
                     });
                     break;
 
                 case 2 :
-                    PlaylistService.add(uuid,listUrl);
+                    if (listUrl.length > 0) {
+                        PlaylistService.add(uuid,listUrl);
+                    }
                     if (!pageStack.busy) {
                         pageStack.navigateBack();
+                    } else {
+                        page.closeOnReturn = true;
                     }
                     break;
                 }
@@ -184,14 +195,15 @@ Page {
         recharger();
 
         // et on prepare la liste de media
-        if(VFService.isFile(url)) {
-            listUrl.push(url);
-            loaded=true;
+        if (VFService.isFile(url) ||
+                (typeof url === "string" && (url.indexOf("http://") === 0 || url.indexOf("https://") === 0))) {
+            listUrl = [url];
+            loaded = true;
             return;
         }
 
         // c'est un rep, recherche les media
-        batch_id = VFService.get(url, filter, VFService.FILE);
+        batch_id = VFService.get(url, filter, VFEnum.RECURSIVE, VFEnum.URI);
     }
 
     Connections {
@@ -199,15 +211,18 @@ Page {
 
         // listen for change on the list
         onListAvailable:{
-            if( batchId != page.batch_id) {
+            if (loaded || batchId != page.batch_id) {
                 return;
             }
 
-            for(var i in list) {
-                listUrl.push(list[i].vur);
+            var tmp = [];
+            for (var i = 0; i < list.length; ++i) {
+                if (list[i] && list[i].vurl) {
+                    tmp.push(list[i].vurl);
+                }
             }
-
-            loaded=true;
+            listUrl = tmp;
+            loaded = true;
         }
     }
 
