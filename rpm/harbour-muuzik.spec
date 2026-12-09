@@ -14,7 +14,7 @@ Name:       harbour-muuzik
 %{?qtc_builddir:%define _builddir %qtc_builddir}
 Summary:    Muuzik! player
 Version:    2.6.3
-Release:    0
+Release:    1
 Group:      Qt/Qt
 License:    MPLv2
 URL:        https://github.com/kan-ibal/muuzik-mobile-jolla-app
