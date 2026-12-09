@@ -1,5 +1,6 @@
-* Thu Dec 03 2026 kan-ibal <kan-ibal@users.noreply.github.com> 2.6.3
+* Thu Dec 09 2026 kan-ibal <kan-ibal@users.noreply.github.com> 2.6.3
 - TheAudioDB API for Biography
+- fix for 'Add all to' from Directories context menu
 
 * Wed Dec 02 2026 kan-ibal <kan-ibal@users.noreply.github.com> 2.6.2
 - some translation and housekeeping
