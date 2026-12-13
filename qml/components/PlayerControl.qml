@@ -143,6 +143,9 @@ Rectangle {
                         if (playerService.audioBitrate > 0) {
                             parts.push(playerService.audioBitrate + " kbps");
                         }
+                        if (playerService.replayGainInfo.length > 0) {
+                            parts.push(playerService.replayGainInfo);
+                        }
                         return parts.join(" \u2022 ");
                     }
 

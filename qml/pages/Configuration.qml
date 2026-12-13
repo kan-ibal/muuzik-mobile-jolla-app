@@ -149,6 +149,31 @@ Page {
                         bioApiBox.currentIndex = ConfigService.bioApi;
                     }
                 }
+                onReplayGainChanged: {
+                    if (replayGainSwitch.checked !== ConfigService.replayGain) {
+                        replayGainSwitch.checked = ConfigService.replayGain;
+                    }
+                }
+                onReplayGainModeChanged: {
+                    if (replayGainModeBox.currentIndex !== ConfigService.replayGainMode) {
+                        replayGainModeBox.currentIndex = ConfigService.replayGainMode;
+                    }
+                }
+                onReplayGainPreventClippingChanged: {
+                    if (replayGainClipSwitch.checked !== ConfigService.replayGainPreventClipping) {
+                        replayGainClipSwitch.checked = ConfigService.replayGainPreventClipping;
+                    }
+                }
+                onReplayGainPreampChanged: {
+                    if (Math.round(replayGainPreampSlider.value) !== ConfigService.replayGainPreamp) {
+                        replayGainPreampSlider.value = ConfigService.replayGainPreamp;
+                    }
+                }
+                onReplayGainFallbackChanged: {
+                    if (Math.round(replayGainFallbackSlider.value) !== ConfigService.replayGainFallback) {
+                        replayGainFallbackSlider.value = ConfigService.replayGainFallback;
+                    }
+                }
             }
 
             SectionHeader { text: vi18n.get("options.navigation") }
@@ -247,6 +272,81 @@ Page {
                         return;
                     }
                     ConfigService.opacitePochette=value;
+                }
+            }
+
+            TextSwitch {
+                id: replayGainSwitch
+                width: parent.width
+                text: vi18n.get("options.lecteur.replaygain")
+                description: vi18n.get("options.lecteur.replaygain.info")
+                Component.onCompleted: checked = ConfigService.replayGain
+                onCheckedChanged: ConfigService.replayGain = checked
+            }
+
+            ComboBox {
+                id: replayGainModeBox
+                visible: ConfigService.replayGain
+                width: parent.width
+                label: vi18n.get("options.lecteur.replaygain.mode")
+                currentIndex: ConfigService.replayGainMode
+                menu: ContextMenu {
+                    MenuItem { text: vi18n.get("options.lecteur.replaygain.mode.auto") }
+                    MenuItem { text: vi18n.get("options.lecteur.replaygain.mode.track") }
+                    MenuItem { text: vi18n.get("options.lecteur.replaygain.mode.album") }
+                }
+                onCurrentIndexChanged: {
+                    if (currentIndex !== ConfigService.replayGainMode) {
+                        ConfigService.replayGainMode = currentIndex;
+                    }
+                }
+            }
+
+            TextSwitch {
+                id: replayGainClipSwitch
+                visible: ConfigService.replayGain
+                width: parent.width
+                text: vi18n.get("options.lecteur.replaygain.clip")
+                description: vi18n.get("options.lecteur.replaygain.clip.info")
+                Component.onCompleted: checked = ConfigService.replayGainPreventClipping
+                onCheckedChanged: ConfigService.replayGainPreventClipping = checked
+            }
+
+            Slider {
+                id: replayGainPreampSlider
+                visible: ConfigService.replayGain
+                width: parent.width
+                label: vi18n.get("options.lecteur.replaygain.preamp")
+                minimumValue: -15
+                maximumValue: 6
+                stepSize: 1
+                value: ConfigService.replayGainPreamp
+                valueText: (Math.round(value) > 0 ? "+" : "") + Math.round(value) + " dB"
+                onValueChanged: {
+                    var v = Math.round(value);
+                    if (ConfigService.replayGainPreamp === v) {
+                        return;
+                    }
+                    ConfigService.replayGainPreamp = v;
+                }
+            }
+
+            Slider {
+                id: replayGainFallbackSlider
+                visible: ConfigService.replayGain
+                width: parent.width
+                label: vi18n.get("options.lecteur.replaygain.fallback")
+                minimumValue: -15
+                maximumValue: 0
+                stepSize: 1
+                value: ConfigService.replayGainFallback
+                valueText: Math.round(value) + " dB"
+                onValueChanged: {
+                    var v = Math.round(value);
+                    if (ConfigService.replayGainFallback === v) {
+                        return;
+                    }
+                    ConfigService.replayGainFallback = v;
                 }
             }
 

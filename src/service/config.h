@@ -32,6 +32,20 @@ using namespace std;
 #define VOIR_CONTROLE "lecteur/controle"
 #define VOIR_CONTROLE_DEF false
 
+#define REPLAYGAIN "lecteur/replaygain"
+#define REPLAYGAIN_DEF false
+#define REPLAYGAIN_MODE "lecteur/replaygainmode"
+#define REPLAYGAIN_MODE_AUTO 0
+#define REPLAYGAIN_MODE_TRACK 1
+#define REPLAYGAIN_MODE_ALBUM 2
+#define REPLAYGAIN_MODE_DEF REPLAYGAIN_MODE_AUTO
+#define REPLAYGAIN_PREAMP "lecteur/replaygainpreamp"
+#define REPLAYGAIN_PREAMP_DEF 0
+#define REPLAYGAIN_FALLBACK "lecteur/replaygainfallback"
+#define REPLAYGAIN_FALLBACK_DEF -6
+#define REPLAYGAIN_CLIP "lecteur/replaygainclip"
+#define REPLAYGAIN_CLIP_DEF true
+
 #define ActionContectMenu_OUVRIR 0
 #define ActionContectMenu_JOUER 1
 #define ActionContectMenu_AJOUTER 2
@@ -133,6 +147,11 @@ class configService : public QObject {
     Q_PROPERTY(quint16 nbRecent READ getNbRecent WRITE setNbRecent NOTIFY nbRecentChanged )
     Q_PROPERTY(quint16 playlistLocation READ getPlaylistLocation WRITE setPlaylistLocation NOTIFY playlistLocationChanged )
     Q_PROPERTY(quint16 playlistFormat READ getPlaylistFormat WRITE setPlaylistFormat NOTIFY playlistFormatChanged )
+    Q_PROPERTY(bool replayGain READ getReplayGain WRITE setReplayGain NOTIFY replayGainChanged )
+    Q_PROPERTY(quint16 replayGainMode READ getReplayGainMode WRITE setReplayGainMode NOTIFY replayGainModeChanged )
+    Q_PROPERTY(int replayGainPreamp READ getReplayGainPreamp WRITE setReplayGainPreamp NOTIFY replayGainPreampChanged )
+    Q_PROPERTY(int replayGainFallback READ getReplayGainFallback WRITE setReplayGainFallback NOTIFY replayGainFallbackChanged )
+    Q_PROPERTY(bool replayGainPreventClipping READ getReplayGainPreventClipping WRITE setReplayGainPreventClipping NOTIFY replayGainPreventClippingChanged )
 
 
 public:
@@ -266,6 +285,22 @@ public:
     quint16 getPlaylistFormat() const { return playlistFormat; }
     void setPlaylistFormat(quint16 v);
 
+    // ReplayGain v2 playback options
+    bool getReplayGain() const { return replayGain; }
+    void setReplayGain(bool v);
+
+    quint16 getReplayGainMode() const { return replayGainMode; }
+    void setReplayGainMode(quint16 v);
+
+    int getReplayGainPreamp() const { return replayGainPreamp; }
+    void setReplayGainPreamp(int v);
+
+    int getReplayGainFallback() const { return replayGainFallback; }
+    void setReplayGainFallback(int v);
+
+    bool getReplayGainPreventClipping() const { return replayGainPreventClipping; }
+    void setReplayGainPreventClipping(bool v);
+
 
     /**
      * @brief vrai si le rep sous sdcard existe
@@ -322,6 +357,12 @@ private :
 
     quint16 playlistLocation;
     quint16 playlistFormat;
+
+    bool replayGain;
+    quint16 replayGainMode;
+    int replayGainPreamp;
+    int replayGainFallback;
+    bool replayGainPreventClipping;
 
     QString nomsdcard; // le rep our les fichiers audio sur la sdcard
 
@@ -389,6 +430,11 @@ signals:
     void nomsdcardChanged();
     void playlistLocationChanged();
     void playlistFormatChanged();
+    void replayGainChanged();
+    void replayGainModeChanged();
+    void replayGainPreampChanged();
+    void replayGainFallbackChanged();
+    void replayGainPreventClippingChanged();
 };
 
 //Q_DECLARE_METATYPE(configService::ActionContectMenu)

@@ -14,6 +14,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QThread>
+#include <cmath>
 
 #include <taglib/fileref.h>
 #include <taglib/audioproperties.h>
@@ -30,7 +31,7 @@
 
 #include <nemonotifications-qt5/notification.h>
 
-#define MAX_TAILLE_PLAYLIST 250
+#define MAX_TAILLE_PLAYLIST 1024
 
 namespace {
 
@@ -218,6 +219,12 @@ playerService::playerService(QObject *parent)
     // les controles plein ecran
     this->showControl = configService::getInstance().getControle();
     connect(&configService::getInstance(), SIGNAL(controleChanged()), this, SLOT(ControlChanged_impl()));
+    connect(&configService::getInstance(), SIGNAL(replayGainChanged()), this, SLOT(onReplayGainConfigChanged()));
+    connect(&configService::getInstance(), SIGNAL(replayGainModeChanged()), this, SLOT(onReplayGainConfigChanged()));
+    connect(&configService::getInstance(), SIGNAL(replayGainPreampChanged()), this, SLOT(onReplayGainConfigChanged()));
+    connect(&configService::getInstance(), SIGNAL(replayGainFallbackChanged()), this, SLOT(onReplayGainConfigChanged()));
+    connect(&configService::getInstance(), SIGNAL(replayGainPreventClippingChanged()), this, SLOT(onReplayGainConfigChanged()));
+    connect(this, SIGNAL(modeChanged()), this, SLOT(onReplayGainConfigChanged()));
     connect(&VFService::getInstance(), SIGNAL(moved(QString,QString)), this, SLOT(onMoved(QString,QString)));
     connect(&VFService::getInstance(), SIGNAL(renamed(QString,QString)), this, SLOT(onRenamed(QString,QString)));
 
@@ -268,6 +275,11 @@ void playerService::arreter() {
     lastCurrentIndex = -1;
     navigatingHistory = false;
     resetStreamMetaData();
+    invalidateReplayGainCache();
+    if (!currentReplayGainInfo.isEmpty()) {
+        currentReplayGainInfo.clear();
+        emit replayGainInfoChanged();
+    }
 }
 
 /**
@@ -338,6 +350,8 @@ void playerService::replace(const QList<QString> &vurl, bool recursif) {
     navigatingHistory = false;
     dureeTotale=0;
     resetStreamMetaData();
+    invalidateReplayGainCache();
+    applyReplayGain();
     emit listChanged();
     emit titleChanged(NULL);
     emit statusChanged(false);
@@ -525,6 +539,7 @@ void playerService::finChargementImp(QList<MetaData *>*ll, const qint64 position
     }
 
     emit listChanged();
+    applyReplayGain();
 
     if (restoring && pendingRestorePositionMs > 0) {
         emit dureeChanged(pendingRestorePositionMs / 1000);
@@ -787,6 +802,8 @@ void playerService::effacer() {
     nom=QString();
     pendingRestorePositionMs = -1;
     resetStreamMetaData();
+    invalidateReplayGainCache();
+    applyReplayGain();
 
     persistSession();
     emit listChanged();
@@ -1027,6 +1044,7 @@ void playerService::changementEtat(QMediaPlayer::State state) {
     applyPendingRestorePosition();
     if (state == QMediaPlayer::PlayingState) {
         updateStreamMetaData(false);
+        applyReplayGain();
     } else if (state == QMediaPlayer::PausedState || state == QMediaPlayer::StoppedState) {
         if (pendingAutoPlay && media && playlist && playlist->mediaCount() > 0) {
             const QMediaPlayer::MediaStatus mStatus = media->mediaStatus();
@@ -1095,6 +1113,7 @@ void playerService::changementMediaStatus(QMediaPlayer::MediaStatus status) {
             status == QMediaPlayer::BufferingMedia ||
             status == QMediaPlayer::BufferedMedia) {
         updateStreamMetaData(false);
+        applyReplayGain();
     }
     if (status == QMediaPlayer::LoadedMedia ||
             status == QMediaPlayer::BufferedMedia ||
@@ -1327,6 +1346,8 @@ void playerService::changementIndex(int position) {
         pendingRestorePositionMs = -1;
         lastCurrentIndex = -1;
         resetStreamMetaData();
+        invalidateReplayGainCache();
+        applyReplayGain();
         if (media) media->stop();
         if (playlist && playlist->mediaCount() > 0) {
             playlist->setCurrentIndex(0);
@@ -1353,6 +1374,7 @@ void playerService::changementIndex(int position) {
     emit indexChanged(position);
     emit titleChanged(getTitle());
     updateStreamMetaData(true);
+    applyReplayGain();
 
     if (!sessionRestaurePlaylist) {
         persistSession();
@@ -1414,6 +1436,91 @@ void playerService::setShowControl(const bool val) {
  */
 void playerService::ControlChanged_impl() {
     this->setShowControl(configService::getInstance().getControle());
+}
+
+void playerService::invalidateReplayGainCache() {
+    cachedReplayGainVurl.clear();
+    cachedReplayGainLocalPath.clear();
+    cachedReplayGainInfo = ReplayGainInfo();
+}
+
+void playerService::applyReplayGain() {
+    if (!media) {
+        return;
+    }
+
+    configService &cfg = configService::getInstance();
+    if (!cfg.getReplayGain()) {
+        if (media->volume() != 100) {
+            media->setVolume(100);
+        }
+        if (!currentReplayGainInfo.isEmpty()) {
+            currentReplayGainInfo.clear();
+            emit replayGainInfoChanged();
+        }
+        return;
+    }
+
+    MetaData *track = getTitle();
+    if (!track || WebRadioUtil::isStreamUrl(track->getChemin())) {
+        if (media->volume() != 100) {
+            media->setVolume(100);
+        }
+        if (!currentReplayGainInfo.isEmpty()) {
+            currentReplayGainInfo.clear();
+            emit replayGainInfoChanged();
+        }
+        return;
+    }
+
+    const QString vurl = track->getChemin();
+    const QString localPath = VFI.getPathFromVUrl(vurl);
+    if (vurl != cachedReplayGainVurl || localPath != cachedReplayGainLocalPath) {
+        cachedReplayGainVurl = vurl;
+        cachedReplayGainLocalPath = localPath;
+        cachedReplayGainInfo = ReplayGainUtil::readFromFile(localPath);
+    }
+
+    bool usedReplayGain = false;
+    QString modeUsed;
+    const double targetGainDb = ReplayGainUtil::computeTargetGainDb(
+            cachedReplayGainInfo,
+            cfg.getReplayGainMode(),
+            getRandom(),
+            cfg.getReplayGainPreamp(),
+            cfg.getReplayGainFallback(),
+            cfg.getReplayGainPreventClipping(),
+            &usedReplayGain,
+            &modeUsed);
+
+    const int targetVolume = ReplayGainUtil::gainDbToPlayerVolume(targetGainDb);
+    if (media->volume() != targetVolume) {
+        media->setVolume(targetVolume);
+    }
+
+    double displayDb = qMin(targetGainDb, 0.0);
+    if (std::abs(displayDb) < 0.05) {
+        displayDb = 0.0;
+    }
+
+    QString newInfo;
+    if (usedReplayGain) {
+        newInfo = QStringLiteral("RG %1 %2 dB")
+                .arg(modeUsed)
+                .arg(QString::number(displayDb, 'f', 1));
+    } else {
+        newInfo = QStringLiteral("RG Fallback %1 dB")
+                .arg(QString::number(displayDb, 'f', 1));
+    }
+
+    if (newInfo != currentReplayGainInfo) {
+        currentReplayGainInfo = newInfo;
+        emit replayGainInfoChanged();
+    }
+}
+
+void playerService::onReplayGainConfigChanged() {
+    applyReplayGain();
 }
 
 /**
@@ -1478,6 +1585,8 @@ void playerService::onMoved(QString vurl, QString as) {
             }
         }
     }
+    invalidateReplayGainCache();
+    applyReplayGain();
     persistSession();
 }
 

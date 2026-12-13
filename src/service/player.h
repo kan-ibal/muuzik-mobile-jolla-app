@@ -13,6 +13,7 @@
 #include <QTimer>
 
 #include "../bean/MetaData.h"
+#include "../util/replaygainutil.h"
 #include "mpris/mpris.h"
 #include "mpris/mprisplayer.h"
 
@@ -53,6 +54,7 @@ class playerService : public QObject {
     Q_PROPERTY(QString audioCodec READ getAudioCodec NOTIFY streamMetaDataChanged )
     Q_PROPERTY(int audioBitrate READ getAudioBitrate NOTIFY streamMetaDataChanged )
     Q_PROPERTY(bool isStream READ isCurrentStream NOTIFY titleChanged )
+    Q_PROPERTY(QString replayGainInfo READ getReplayGainInfo NOTIFY replayGainInfoChanged )
 
 
 public:
@@ -253,6 +255,7 @@ public:
     QString getStreamTitle() const { return currentStreamTitle; }
     QString getAudioCodec() const { return currentAudioCodec; }
     int getAudioBitrate() const { return currentAudioBitrate; }
+    QString getReplayGainInfo() const { return currentReplayGainInfo; }
     Q_INVOKABLE bool isCurrentStream() const;
 
 
@@ -295,11 +298,17 @@ private:
     QString currentStreamTitle;
     QString currentAudioCodec;
     int currentAudioBitrate;
+    QString currentReplayGainInfo;
+    QString cachedReplayGainVurl;
+    QString cachedReplayGainLocalPath;
+    ReplayGainInfo cachedReplayGainInfo;
 
     void persistSession();
     void applyPendingRestorePosition();
     void updateStreamMetaData(bool clearFirst = false);
     void resetStreamMetaData();
+    void applyReplayGain();
+    void invalidateReplayGainCache();
     void startPendingAutoPlay();
     void cancelPendingAutoPlay();
 
@@ -340,6 +349,7 @@ signals:
 
     void showControlChanged(); // si doit afficher ou masques les controles en plein ecran
     void streamMetaDataChanged();
+    void replayGainInfoChanged();
 
 
 public slots  :
@@ -347,6 +357,7 @@ public slots  :
 
     // si change l'affichage des controle en plein ecran dans la config
     void ControlChanged_impl();
+    void onReplayGainConfigChanged();
 
 public slots:
     // suppression de l'url ( et de tout les childs)

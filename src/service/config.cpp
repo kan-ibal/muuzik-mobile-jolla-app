@@ -59,6 +59,14 @@ configService::configService(QObject *parent)
     nbRecent = settings.value(C_RECENT_MAX_NB,C_RECENT_MAX_NB_DEF).toInt();
     playlistLocation = settings.value(PLAYLIST_LOCATION, PLAYLIST_LOCATION_DEF).toUInt();
     playlistFormat = settings.value(PLAYLIST_FORMAT, PLAYLIST_FORMAT_DEF).toUInt();
+    replayGain = settings.value(REPLAYGAIN, REPLAYGAIN_DEF).toBool();
+    replayGainMode = settings.value(REPLAYGAIN_MODE, REPLAYGAIN_MODE_DEF).toUInt();
+    if (replayGainMode > REPLAYGAIN_MODE_ALBUM) {
+        replayGainMode = REPLAYGAIN_MODE_DEF;
+    }
+    replayGainPreamp = qBound(-15, settings.value(REPLAYGAIN_PREAMP, REPLAYGAIN_PREAMP_DEF).toInt(), 6);
+    replayGainFallback = qBound(-15, settings.value(REPLAYGAIN_FALLBACK, REPLAYGAIN_FALLBACK_DEF).toInt(), 0);
+    replayGainPreventClipping = settings.value(REPLAYGAIN_CLIP, REPLAYGAIN_CLIP_DEF).toBool();
 
     source.append(QString(QDir::homePath()+"/Music"));
     source.append(QString(QDir::homePath()+"/android_storage/Music"));
@@ -446,6 +454,64 @@ void configService::setPlaylistFormat(quint16 v) {
     emit playlistFormatChanged();
 }
 
+void configService::setReplayGain(bool v) {
+    if (replayGain == v) {
+        return;
+    }
+    replayGain = v;
+    settings.setValue(REPLAYGAIN, replayGain);
+    settings.sync();
+    setModif();
+    emit replayGainChanged();
+}
+
+void configService::setReplayGainMode(quint16 v) {
+    const quint16 normalized = (v <= REPLAYGAIN_MODE_ALBUM) ? v : REPLAYGAIN_MODE_DEF;
+    if (replayGainMode == normalized) {
+        return;
+    }
+    replayGainMode = normalized;
+    settings.setValue(REPLAYGAIN_MODE, replayGainMode);
+    settings.sync();
+    setModif();
+    emit replayGainModeChanged();
+}
+
+void configService::setReplayGainPreamp(int v) {
+    const int clamped = qBound(-15, v, 6);
+    if (replayGainPreamp == clamped) {
+        return;
+    }
+    replayGainPreamp = clamped;
+    settings.setValue(REPLAYGAIN_PREAMP, replayGainPreamp);
+    settings.sync();
+    setModif();
+    emit replayGainPreampChanged();
+}
+
+void configService::setReplayGainFallback(int v) {
+    const int clamped = qBound(-15, v, 0);
+    if (replayGainFallback == clamped) {
+        return;
+    }
+    replayGainFallback = clamped;
+    settings.setValue(REPLAYGAIN_FALLBACK, replayGainFallback);
+    settings.sync();
+    setModif();
+    emit replayGainFallbackChanged();
+}
+
+void configService::setReplayGainPreventClipping(bool v) {
+    if (replayGainPreventClipping == v) {
+        return;
+    }
+    replayGainPreventClipping = v;
+    settings.setValue(REPLAYGAIN_CLIP, replayGainPreventClipping);
+    settings.sync();
+    setModif();
+    emit replayGainPreventClippingChanged();
+}
+
 /**
  * @brief recharge la valeur par defaut
  */
@@ -477,6 +543,11 @@ void configService::parDefaut() {
     settings.setValue(PLAYLIST_LOCATION, PLAYLIST_LOCATION_DEF);
     settings.setValue(PLAYLIST_FORMAT, PLAYLIST_FORMAT_DEF);
     settings.setValue(BIO_API, BIO_API_DEF);
+    settings.setValue(REPLAYGAIN, REPLAYGAIN_DEF);
+    settings.setValue(REPLAYGAIN_MODE, REPLAYGAIN_MODE_DEF);
+    settings.setValue(REPLAYGAIN_PREAMP, REPLAYGAIN_PREAMP_DEF);
+    settings.setValue(REPLAYGAIN_FALLBACK, REPLAYGAIN_FALLBACK_DEF);
+    settings.setValue(REPLAYGAIN_CLIP, REPLAYGAIN_CLIP_DEF);
 
     settings.sync();
 
@@ -484,6 +555,7 @@ void configService::parDefaut() {
     emit autoStartChanged();
     emit opacitePochetteChanged();
     emit voirPochetteChanged();
+    emit controleChanged();
     emit dirAlbumChanged();
     emit dirAlbumWithSubChanged();
     emit dirTagChanged();
@@ -502,6 +574,11 @@ void configService::parDefaut() {
     emit nbRecentChanged();
     emit playlistLocationChanged();
     emit playlistFormatChanged();
+    emit replayGainChanged();
+    emit replayGainModeChanged();
+    emit replayGainPreampChanged();
+    emit replayGainFallbackChanged();
+    emit replayGainPreventClippingChanged();
 }
 
 /**
@@ -567,6 +644,11 @@ void configService::initialisation() {
     playlistFormat = PLAYLIST_FORMAT_DEF;
     lastfm=false;
     bioApi = BIO_API_DEF;
+    replayGain = REPLAYGAIN_DEF;
+    replayGainMode = REPLAYGAIN_MODE_DEF;
+    replayGainPreamp = REPLAYGAIN_PREAMP_DEF;
+    replayGainFallback = REPLAYGAIN_FALLBACK_DEF;
+    replayGainPreventClipping = REPLAYGAIN_CLIP_DEF;
 }
 
 /**

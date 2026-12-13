@@ -75,7 +75,8 @@ SOURCES += \
     src/util/rowfavoris.cpp \
     src/bean/albumstat.cpp \
     src/bean/track.cpp \
-    src/util/webradioutil.cpp
+    src/util/webradioutil.cpp \
+    src/util/replaygainutil.cpp
 
 
 HEADERS += \
@@ -116,7 +117,8 @@ HEADERS += \
     src/util/rowfavoris.h \
     src/bean/albumstat.h \
     src/bean/track.h \
-    src/util/webradioutil.h
+    src/util/webradioutil.h \
+    src/util/replaygainutil.h
 
 OTHER_FILES += qml/harbour-muuzik.qml \
     qml/cover/*.qml \
